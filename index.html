@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="de-kuendigung — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Germany DIN 5008 cancellation letter generator and statutory deadline calculator (BGB, TKG, VVG) for window envelopes. 100% offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="de-kuendigung">
-  <meta property="og:description" content="de-kuendigung — a simple offline counter for phones, tablets and desktops.">
-  <title>de-kuendigung</title>
+  <meta property="og:title" content="DIN 5008 Cancellation Letter (Germany)">
+  <meta property="og:description" content="Calculate German statutory notice deadlines (lease, gym, telecom, insurance) and print a DIN 5008 Form B window-envelope letter offline.">
+  <title>DIN 5008 Cancellation</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,228 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">de-kuendigung</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header no-print">
+      <div class="brand-group">
+        <strong data-text="appName">DIN 5008 Cancellation</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="region-badge" dir="ltr" data-text="regionTag" title="Germany (DE)">DE</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="fatalError" class="fatal-banner no-print" hidden role="alert">
+      <p id="fatalMessage"></p>
+      <button id="fatalReset" type="button" data-text="errorResetBtn">Reset &amp; reload</button>
+    </div>
+
+    <div class="workbench">
+      <div class="controls-pane no-print">
+        <section class="card" aria-labelledby="calcHeading">
+          <h2 id="calcHeading" class="card-title" data-text="stepCalc">1. Calculate Statutory Deadline</h2>
+
+          <div class="cat-grid" role="group" aria-labelledby="calcHeading">
+            <button type="button" class="cat-btn" data-cat="lease" aria-pressed="true" data-text="catLease">Apartment (BGB)</button>
+            <button type="button" class="cat-btn" data-cat="gym" aria-pressed="false" data-text="catGym">Gym / Subscription</button>
+            <button type="button" class="cat-btn" data-cat="telecom" aria-pressed="false" data-text="catTelecom">Telecom / Internet</button>
+            <button type="button" class="cat-btn" data-cat="insurance" aria-pressed="false" data-text="catInsurance">Insurance</button>
+          </div>
+
+          <div class="field-row">
+            <label for="receiptDate" data-text="receiptLabel">Planned receipt date (Zugang)</label>
+            <div class="date-with-chips">
+              <input id="receiptDate" type="date">
+              <button id="chipToday" type="button" class="chip-btn" data-text="chipToday">Today</button>
+              <button id="chipPost" type="button" class="chip-btn" data-text="chipPost">Post (+3 days)</button>
+            </div>
+          </div>
+
+          <div id="noticeRow" class="field-row" hidden>
+            <label for="noticePeriod" data-text="noticeLabel">Notice period</label>
+            <select id="noticePeriod"></select>
+          </div>
+
+          <div id="contractEndRow" class="field-row" hidden>
+            <label id="contractEndLabel" for="contractEnd" data-text="contractEndLabel">Minimum term end (optional)</label>
+            <input id="contractEnd" type="date">
+          </div>
+
+          <div class="result-card" aria-live="polite">
+            <div class="result-top">
+              <span id="statusBadge" class="status-pill"></span>
+              <button id="shareBtn" type="button" class="ghost-btn">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+                <span data-text="shareBtn">Share deadline</span>
+              </button>
+            </div>
+            <div class="result-metrics">
+              <div class="metric">
+                <span class="metric-label" data-text="resTermLabel">Effective end date</span>
+                <output id="outTermination" class="metric-value" dir="ltr">--.--.----</output>
+              </div>
+              <div class="metric">
+                <span class="metric-label" data-text="resDeadlineLabel">Latest receipt by</span>
+                <output id="outDeadline" class="metric-value" dir="ltr">--.--.----</output>
+              </div>
+            </div>
+            <p class="basis-line"><strong data-text="resBasisLabel">Legal basis</strong>: <span id="outBasis"></span></p>
+            <p id="outNote" class="note-line" hidden></p>
+            <p class="disclaimer-line" data-text="disclaimerShort"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="letterHeading">
+          <div class="card-head-row">
+            <h2 id="letterHeading" class="card-title" data-text="stepLetter">2. Letter Details (DIN 5008 Form B)</h2>
+            <div class="mini-actions">
+              <button id="sampleBtn" type="button" class="ghost-btn" data-text="loadSample">Load sample</button>
+              <button id="resetBtn" type="button" class="ghost-btn danger-ghost" data-text="resetForm">Reset</button>
+            </div>
+          </div>
+
+          <fieldset class="field-group">
+            <legend data-text="senderLegend">Sender (Absender)</legend>
+            <div class="input-grid">
+              <label class="field">
+                <span data-text="fieldName">Full name</span>
+                <input id="senderName" type="text" autocomplete="name" placeholder="Max Mustermann">
+              </label>
+              <label class="field">
+                <span data-text="fieldStreet">Street &amp; house number</span>
+                <input id="senderStreet" type="text" autocomplete="street-address" placeholder="Musterstraße 12">
+              </label>
+              <label class="field">
+                <span data-text="fieldCity">Postal code &amp; city</span>
+                <input id="senderCity" type="text" autocomplete="postal-code" placeholder="10115 Berlin">
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend data-text="recipientLegend">Recipient (Empfänger)</legend>
+            <div class="input-grid">
+              <label class="field">
+                <span data-text="fieldRecName">Company / Landlord</span>
+                <input id="recipientName" type="text" placeholder="Hausverwaltung Beispiel GmbH">
+              </label>
+              <label class="field">
+                <span data-text="fieldStreet">Street &amp; house number</span>
+                <input id="recipientStreet" type="text" placeholder="Beispielallee 45">
+              </label>
+              <label class="field">
+                <span data-text="fieldCity">Postal code &amp; city</span>
+                <input id="recipientCity" type="text" placeholder="10117 Berlin">
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="input-grid two-col">
+            <label class="field">
+              <span data-text="fieldContractId">Contract / Customer No. (optional)</span>
+              <input id="contractId" type="text" placeholder="KD-12345678">
+            </label>
+            <label class="field">
+              <span data-text="fieldLetterCity">City in date line</span>
+              <input id="letterCity" type="text" placeholder="Berlin">
+            </label>
+            <label class="field">
+              <span data-text="fieldLetterDate">Letter date</span>
+              <input id="letterDate" type="date">
+            </label>
+          </div>
+
+          <div class="check-list">
+            <label class="check-item"><input id="optConfirm" type="checkbox" checked> <span data-text="optConfirm">Request written confirmation</span></label>
+            <label class="check-item"><input id="optSepa" type="checkbox" checked> <span data-text="optSepa">Revoke SEPA direct debit</span></label>
+            <label class="check-item"><input id="optRegistered" type="checkbox"> <span data-text="optRegistered">Add “Einschreiben Einwurf” mark</span></label>
+          </div>
+        </section>
+      </div>
+
+      <section class="preview-pane" aria-labelledby="previewHeading">
+        <div class="preview-toolbar no-print">
+          <h2 id="previewHeading" class="card-title" data-text="stepPreview">DIN 5008 Preview (A4 · Window Envelope)</h2>
+          <label class="check-item compact-check">
+            <input id="optWindowGuide" type="checkbox" checked>
+            <span data-text="optWindowGuide">Envelope window guide</span>
+          </label>
+        </div>
+
+        <div class="action-bar no-print">
+          <button id="printBtn" type="button" class="primary-btn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+            <span data-text="printBtn">Print / Save PDF</span>
+          </button>
+          <button id="copyBtn" type="button" class="secondary-btn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copyBtn">Copy letter text</span>
+          </button>
+        </div>
+
+        <div id="sheetStage" class="sheet-stage">
+          <article id="dinSheet" class="din-sheet show-guide" lang="de" dir="ltr" aria-label="DIN 5008 Form B Brief">
+            <span class="fold-mark fold-1" aria-hidden="true"></span>
+            <span class="fold-mark punch-mark" aria-hidden="true"></span>
+            <span class="fold-mark fold-2" aria-hidden="true"></span>
+
+            <div class="din-sender-head">
+              <div id="sheetSenderHead" class="din-sender-name"></div>
+              <div id="sheetSenderSub" class="din-sender-sub"></div>
+            </div>
+
+            <div class="din-window-box">
+              <div id="sheetReturnLine" class="din-return-line"></div>
+              <div id="sheetDispatchNote" class="din-dispatch-note"></div>
+              <div id="sheetRecipient" class="din-recipient"></div>
+            </div>
+
+            <div class="din-info-block">
+              <div id="sheetInfoRefRow" class="din-info-row" hidden>
+                <span class="din-info-label">Vertrags-/Kunden-Nr.</span>
+                <span id="sheetRef" class="din-info-val"></span>
+              </div>
+              <div class="din-info-row">
+                <span class="din-info-label">Datum</span>
+                <span id="sheetDate" class="din-info-val"></span>
+              </div>
+              <div class="din-info-row">
+                <span class="din-info-label">Kündigung zum</span>
+                <span id="sheetTermDate" class="din-info-val"></span>
+              </div>
+            </div>
+
+            <div class="din-body">
+              <h3 id="sheetSubject" class="din-subject"></h3>
+              <p class="din-salutation">Sehr geehrte Damen und Herren,</p>
+              <div id="sheetParagraphs" class="din-paragraphs"></div>
+              <p class="din-closing">Mit freundlichen Grüßen</p>
+              <div class="din-signature-space"></div>
+              <p id="sheetSignatureName" class="din-signature-name"></p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <div id="helpSections" class="help-sections">
+      <p data-md="helpIntro"></p>
+      <p data-md="helpDeadline"></p>
+      <p data-md="helpPrint"></p>
+      <p data-md="helpPrivacy"></p>
+      <h3 data-text="helpLegalTitle">Legal Basis &amp; Disclaimer</h3>
+      <p data-md="helpLegalBody"></p>
+    </div>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>

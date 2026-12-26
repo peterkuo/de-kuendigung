@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const DinCalc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,19 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('region-locked DE/EN languages, complete labels and fallback to en', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['de', 'en']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], field);
+    for (const [, field] of read('index.html').matchAll(/data-md="([^"]+)"/g)) assert.ok(t[field], field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['de-AT']), 'de');
+  assert.equal(detectLanguage(['de-CH']), 'de');
+  assert.equal(detectLanguage(['pl-PL', 'de-DE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'fr-CA'), 'en');
 });
 
 test('one portable file with same version and full license', () => {
@@ -82,9 +85,9 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.de.checkUpdate, 'Updates suchen und installieren');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.de.fixedVersion, /auch mit Internetverbindung nicht automatisch aktualisiert/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -155,7 +158,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasDraftWork:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -175,13 +178,50 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names (all 18 languages)', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  validateDirectoryNames(names, 'de-kuendigung');
+});
+
+test('German statutory deadline engine (BGB, TKG, VVG & federal holidays)', () => {
+  // Jan 2027: Jan 1 Fri (Neujahr), Jan 2 Sat (#1 Werktag), Jan 3 Sun (skip), Jan 4 Mon (#2), Jan 5 Tue (#3)
+  const janOnTime = DinCalc.calculateDeadline({ category: 'lease', receiptDate: '2027-01-05' });
+  assert.equal(janOnTime.latestReceipt, '2027-01-05');
+  assert.equal(janOnTime.terminationDate, '2027-03-31');
+  assert.equal(janOnTime.missedTarget, false);
+
+  // Missed 3rd Werktag shifts lease termination to end of next month (Apr 30)
+  const janLate = DinCalc.calculateDeadline({ category: 'lease', receiptDate: '2027-01-06' });
+  assert.equal(janLate.terminationDate, '2027-04-30');
+  assert.equal(janLate.latestReceipt, '2027-02-03');
+  assert.equal(janLate.missedTarget, true);
+
+  // Apr 2026: Apr 1 Wed (#1), Apr 2 Thu (#2), Apr 3 Fri (Karfreitag), Apr 4 Sat (#3!) -> Saturday counts as Werktag
+  const aprSat = DinCalc.calculateDeadline({ category: 'lease', receiptDate: '2026-04-04' });
+  assert.equal(aprSat.latestReceipt, '2026-04-04');
+  assert.equal(aprSat.saturdayDeadline, true);
+  assert.equal(aprSat.terminationDate, '2026-06-30');
+
+  // Telecom § 56 Abs. 3 TKG: rolling 1 month + clamped month-end
+  const telRolling = DinCalc.calculateDeadline({ category: 'telecom', receiptDate: '2027-01-31' });
+  assert.equal(telRolling.terminationDate, '2027-02-28');
+  const telTerm = DinCalc.calculateDeadline({ category: 'telecom', receiptDate: '2027-05-15', contractEnd: '2027-06-30' });
+  assert.equal(telTerm.latestReceipt, '2027-05-30');
+  assert.equal(telTerm.terminationDate, '2027-06-30');
+
+  // Gym § 309 Nr. 9 BGB: missed term shifts to rolling 1 month
+  const gymMissed = DinCalc.calculateDeadline({ category: 'gym', receiptDate: '2027-06-15', contractEnd: '2027-06-30', noticeMonths: 1 });
+  assert.equal(gymMissed.terminationDate, '2027-07-15');
+  assert.equal(gymMissed.missedTarget, true);
+
+  // Insurance § 11 VVG: 1-month Kfz Nov 30 cutoff vs missed -> next year
+  const kfzOk = DinCalc.calculateDeadline({ category: 'insurance', receiptDate: '2026-11-30', noticeMonths: 1, contractEnd: '2026-12-31' });
+  assert.equal(kfzOk.terminationDate, '2026-12-31');
+  assert.equal(kfzOk.missedTarget, false);
+  const kfzLate = DinCalc.calculateDeadline({ category: 'insurance', receiptDate: '2026-12-01', noticeMonths: 1, contractEnd: '2026-12-31' });
+  assert.equal(kfzLate.terminationDate, '2027-12-31');
+  assert.equal(kfzLate.latestReceipt, '2027-11-30');
+  assert.equal(kfzLate.missedTarget, true);
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{

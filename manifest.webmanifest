@@ -1,7 +1,7 @@
 {
-  "name": "de-kuendigung",
-  "short_name": "de-kuendigung",
-  "lang": "en",
+  "name": "DIN 5008 Kündigung",
+  "short_name": "Kündigung DE",
+  "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

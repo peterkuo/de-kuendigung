@@ -2,40 +2,60 @@
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 查核日期：2026-12-26（依 `AGENTS.md`、`webapp-kit/AGENTS.md`、`languages.md`、`publishing.md`、`docs/TASTE.md`）。
+- 地區類別：**`(A)` 類硬法規／硬格式地區限定 App**，地區代碼 **`DE`**（Germany），公開清單標記 `data-region="DE"`。
+- 介面語系豁免：依使用者授權與 `languages.md`「(A) 類硬地區限定 App 免硬翻 18 語系 UI 豁免條款」，產品 UI 與說明僅提供 `de`（德文）與 `en`（英文），其餘語系回退至 `en`。`tools/directory-names.json` 已填齊全部 18 語系公開名稱（註明德國 / Germany）。
+- 目標裝置：全裝置（桌面端左右雙欄即時預覽＋列印，手機 `390×844` 單欄直覺操作、所有按鈕 ≥ `44×44px`）。
+- 捷徑與多份安裝：支援 `#type=&date=&notice=&end=` 非個資期限參數分享；多份安裝各自保存本機草稿，不提供 Siri 捷徑。
 
 ## 預覽編號
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- 本輪預覽／發布版本：`v001`（頁首顯示 `v001 · Beta by TaiOne`）。
+- 已執行 `node tools/prepare-preview.mjs` 並同步產生 `offline.html`。
 
 ## 歷史版本
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 首版 `v001`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
 
 ## 正式站瀏覽統計
 
-- 使用 taione 的 GoatCounter，限定正式站 /de-kuendigung/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- 使用 taione 的 GoatCounter，限定 `https://peterkuo.github.io/de-kuendigung/` 及其 `index.html`，不含 URL 參數與任何使用者資料。
 
 ## 共用測試清單
 
-依 webapp-kit 的 publishing.md 把 de-kuendigung 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+- 已依 `webapp-kit` `publishing.md` 登記本機 `catalog.local` 並刷新。
 
 ## GitHub 公開目錄與頂端驗收
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
+- `tools/directory-names.json` 已填妥全 18 語系名稱。
+- 公開清單標記需求：**(A) 類硬地區限定 `data-region="DE"`**（已透過 `publish-app.mjs de-kuendigung --publish --queue` 投遞佇列）。
 
-## 專案狀態
+## 本機預覽、測試、建置及發布指令
 
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
+```powershell
+Set-Location C:\projects\webApp\de-kuendigung
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node ../webapp-kit/tools/stability-lint.mjs de-kuendigung
+node ../webapp-kit/tools/stability-smoke.mjs de-kuendigung
+node tools/preview.mjs
+```
 
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
+## GitHub 儲存庫、分支、Pages 來源、正式網址
 
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 儲存庫：`peterkuo/de-kuendigung`（public，`main` 根目錄部署 GitHub Pages）
+- 正式網址：`https://peterkuo.github.io/de-kuendigung/`
+
+## 已測項目與結果、實機待測項目
+
+- 自動化驗證（全部 PASS）：
+  - `node --test tools/verify.mjs`：20/20 tests PASS（含 18 語系 `directory-names.json` 驗證、`de`/`en` 介面與回退、§ 573c BGB／§ 309 Nr. 9 BGB／§ 56 Abs. 3 TKG／§ 11 VVG 假日與期限單元測試、SW 雙快取、GoatCounter 隱私隔離、離線單檔同步）。
+  - `node ../webapp-kit/tools/stability-lint.mjs de-kuendigung --strict`：PASS（0 error, 0 warn）。
+  - `node ../webapp-kit/tools/stability-smoke.mjs de-kuendigung`：PASS（5/5 gates：clean-load、corrupt-storage、viewports-overflow、offline-mode、rapid-clicks）。
+  - 無頭 Edge CDP 端對端檢查：`1280×800` 與 `390×844` 零水平溢位、零遮擋、所有手機按鈕 ≥ 44px、分類切換／載入範例／重置＋4.5 秒 Undo／`localStorage` 重載還原／`file://offline.html` 皆 0 console/page error。
+- 實機待測：實際列印 A4 紙本放入德國 DIN Lang / C6/5 視窗信封實體對位、iOS Safari / Android Chrome 主畫面安裝。
+
+## 已知限制與下一步
+
+- 目前僅計算德國全國聯邦國定假日（Neujahr、Karfreitag、Ostermontag、Tag der Arbeit、Christi Himmelfahrt、Pfingstmontag、Tag der Deutschen Einheit、1./2. Weihnachtstag），未含個別州（Bundesland）地方假日。
+- 若未來欲移除 `Beta` 標記轉正式版，須通過 5 角色黑盒假人驗貨（`PERSONA-QA.md`）並確認是否補齊 18 語系介面翻譯。
