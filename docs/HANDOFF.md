@@ -59,3 +59,5 @@ node tools/preview.mjs
 
 - 目前僅計算德國全國聯邦國定假日（Neujahr、Karfreitag、Ostermontag、Tag der Arbeit、Christi Himmelfahrt、Pfingstmontag、Tag der Deutschen Einheit、1./2. Weihnachtstag），未含個別州（Bundesland）地方假日。
 - 若未來欲移除 `Beta` 標記轉正式版，須通過 5 角色黑盒假人驗貨（`PERSONA-QA.md`）並確認是否補齊 18 語系介面翻譯。
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
