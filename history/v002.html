@@ -1,0 +1,2123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Germany DIN 5008 cancellation letter generator and statutory deadline calculator (BGB, TKG, VVG) for window envelopes. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DIN 5008 Cancellation Letter (Germany)">
+  <meta property="og:description" content="Calculate German statutory notice deadlines (lease, gym, telecom, insurance) and print a DIN 5008 Form B window-envelope letter offline.">
+  <title>DIN 5008 Cancellation</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #5a665d;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #dcdbd1;
+  --soft-fill: #ebe8de;
+  --danger: #8c2f27;
+  --radius: 12px;
+  --tap-min: 44px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { --top-gap: 24px; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(20px, 4svh, 48px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 74rem);
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.brand-group strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  user-select: text;
+}
+.byline {
+  opacity: 0.85;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.region-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+}
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--soft-fill);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+select {
+  font-size: 0.95rem;
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+}
+#help {
+  padding: 8px 14px;
+  font-weight: 600;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+.fatal-banner {
+  background: #fdf2f0;
+  border: 1px solid #d9a7a1;
+  color: #5c1c17;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fatal-banner[hidden] { display: none; }
+.fatal-banner p { margin: 0; font-size: 0.92rem; }
+
+.workbench {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .workbench {
+    grid-template-columns: minmax(21rem, 27rem) minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+.controls-pane {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.card-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mini-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ghost-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.danger-ghost {
+  color: var(--danger);
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cat-btn {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 8px 10px;
+  min-height: 44px;
+}
+.cat-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.field-row, .field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field-row[hidden] { display: none; }
+.field-row > label, .field > span {
+  font-size: 0.86rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+input[type="text"], input[type="date"], select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.date-with-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.date-with-chips input[type="date"] {
+  flex: 1 1 10rem;
+  width: auto;
+}
+.chip-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  background: var(--soft-fill);
+  white-space: nowrap;
+}
+
+.result-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+.result-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: #e3ebe6;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.status-pill.is-warning {
+  color: #7c4211;
+  background: #f5e9d9;
+}
+.result-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.metric {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.metric-value {
+  font-size: clamp(1.08rem, 2.5vw, 1.3rem);
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.basis-line, .note-line, .disclaimer-line {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.note-line {
+  color: var(--ink);
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.note-line[hidden] { display: none; }
+
+.field-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.field-group legend {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0;
+  margin-bottom: 2px;
+}
+.input-grid {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 560px) {
+  .input-grid.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.check-list {
+  display: grid;
+  gap: 6px;
+}
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.check-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: none;
+  margin: 0;
+}
+.compact-check {
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.preview-pane {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.primary-btn {
+  flex: 1 1 12rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.secondary-btn {
+  flex: 1 1 10rem;
+  background: var(--soft-fill);
+  color: var(--ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* DIN 5008 Form B Sheet (A4: 210mm x 297mm) */
+.sheet-stage {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e2dfd5;
+  padding: 0;
+  position: relative;
+}
+.din-sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  color: #161a17;
+  position: relative;
+  transform-origin: top left;
+  box-shadow: 0 2px 14px #00000018;
+  font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.42;
+  padding: 100mm 20mm 20mm 25mm;
+}
+.fold-mark {
+  position: absolute;
+  left: 5mm;
+  width: 5mm;
+  border-top: 0.25mm solid #888888;
+  pointer-events: none;
+}
+.fold-1 { top: 105mm; }
+.punch-mark { top: 148.5mm; width: 8mm; }
+.fold-2 { top: 210mm; }
+
+.din-sender-head {
+  position: absolute;
+  top: 16mm;
+  left: 25mm;
+  right: 20mm;
+}
+.din-sender-name {
+  font-size: 12pt;
+  font-weight: 700;
+}
+.din-sender-sub {
+  font-size: 9pt;
+  color: #444444;
+}
+
+.din-window-box {
+  position: absolute;
+  top: 45mm;
+  left: 25mm;
+  width: 85mm;
+  height: 45mm;
+  display: flex;
+  flex-direction: column;
+}
+.din-sheet.show-guide .din-window-box {
+  outline: 0.3mm dashed #6d8578;
+  background: #fafcf9;
+}
+.din-return-line {
+  height: 5mm;
+  font-size: 7.5pt;
+  line-height: 5mm;
+  color: #333333;
+  border-bottom: 0.2mm solid #999999;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.din-dispatch-note {
+  height: 12.7mm;
+  padding-top: 2mm;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: #161a17;
+}
+.din-recipient {
+  height: 27.3mm;
+  font-size: 10.5pt;
+  line-height: 1.38;
+  white-space: pre-line;
+  overflow: hidden;
+}
+
+.din-info-block {
+  position: absolute;
+  top: 50mm;
+  left: 125mm;
+  width: 65mm;
+  font-size: 9pt;
+  display: grid;
+  gap: 3mm;
+}
+.din-info-row {
+  display: grid;
+  gap: 0.5mm;
+}
+.din-info-row[hidden] { display: none; }
+.din-info-label {
+  font-size: 7.5pt;
+  color: #555555;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.din-info-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.din-body {
+  position: relative;
+}
+.din-subject {
+  margin: 0 0 6mm;
+  font-size: 11pt;
+  font-weight: 700;
+}
+.din-salutation {
+  margin: 0 0 4.5mm;
+}
+.din-paragraphs p {
+  margin: 0 0 4mm;
+}
+.din-closing {
+  margin: 6mm 0 0;
+}
+.din-signature-space {
+  height: 15mm;
+}
+.din-signature-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Help dialog & shared components */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+dialog h2 { margin: 0; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+dialog p { margin-top: 0.25rem; line-height: 1.55; }
+.help-sections {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+}
+.help-sections p { margin: 0; font-size: 0.94rem; }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: #345747; cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: #e5e5dc; overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft-fill); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.94rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast.has-action {
+  pointer-events: auto;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast .toast-undo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e3ebe6;
+  color: #1f352b;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body {
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+    display: block;
+    min-height: 0;
+  }
+  main {
+    width: auto;
+    display: block;
+  }
+  .no-print, dialog, #toast {
+    display: none !important;
+  }
+  .workbench, .preview-pane {
+    display: block;
+  }
+  .sheet-stage {
+    height: auto !important;
+    overflow: visible;
+    background: #ffffff;
+    border-radius: 0;
+  }
+  .din-sheet {
+    transform: none !important;
+    box-shadow: none !important;
+    margin: 0;
+    outline: none;
+  }
+  .din-sheet.show-guide .din-window-box {
+    outline: none !important;
+    background: transparent !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header no-print">
+      <div class="brand-group">
+        <strong data-text="appName">DIN 5008 Cancellation</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <span class="region-badge" dir="ltr" data-text="regionTag" title="Germany (DE)">DE</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="fatalError" class="fatal-banner no-print" hidden role="alert">
+      <p id="fatalMessage"></p>
+      <button id="fatalReset" type="button" data-text="errorResetBtn">Reset &amp; reload</button>
+    </div>
+
+    <div class="workbench">
+      <div class="controls-pane no-print">
+        <section class="card" aria-labelledby="calcHeading">
+          <h2 id="calcHeading" class="card-title" data-text="stepCalc">1. Calculate Statutory Deadline</h2>
+
+          <div class="cat-grid" role="group" aria-labelledby="calcHeading">
+            <button type="button" class="cat-btn" data-cat="lease" aria-pressed="true" data-text="catLease">Apartment (BGB)</button>
+            <button type="button" class="cat-btn" data-cat="gym" aria-pressed="false" data-text="catGym">Gym / Subscription</button>
+            <button type="button" class="cat-btn" data-cat="telecom" aria-pressed="false" data-text="catTelecom">Telecom / Internet</button>
+            <button type="button" class="cat-btn" data-cat="insurance" aria-pressed="false" data-text="catInsurance">Insurance</button>
+          </div>
+
+          <div class="field-row">
+            <label for="receiptDate" data-text="receiptLabel">Planned receipt date (Zugang)</label>
+            <div class="date-with-chips">
+              <input id="receiptDate" type="date">
+              <button id="chipToday" type="button" class="chip-btn" data-text="chipToday">Today</button>
+              <button id="chipPost" type="button" class="chip-btn" data-text="chipPost">Post (+3 days)</button>
+            </div>
+          </div>
+
+          <div id="noticeRow" class="field-row" hidden>
+            <label for="noticePeriod" data-text="noticeLabel">Notice period</label>
+            <select id="noticePeriod"></select>
+          </div>
+
+          <div id="contractEndRow" class="field-row" hidden>
+            <label id="contractEndLabel" for="contractEnd" data-text="contractEndLabel">Minimum term end (optional)</label>
+            <input id="contractEnd" type="date">
+          </div>
+
+          <div class="result-card" aria-live="polite">
+            <div class="result-top">
+              <span id="statusBadge" class="status-pill"></span>
+              <button id="shareBtn" type="button" class="ghost-btn">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+                <span data-text="shareBtn">Share deadline</span>
+              </button>
+            </div>
+            <div class="result-metrics">
+              <div class="metric">
+                <span class="metric-label" data-text="resTermLabel">Effective end date</span>
+                <output id="outTermination" class="metric-value" dir="ltr">--.--.----</output>
+              </div>
+              <div class="metric">
+                <span class="metric-label" data-text="resDeadlineLabel">Latest receipt by</span>
+                <output id="outDeadline" class="metric-value" dir="ltr">--.--.----</output>
+              </div>
+            </div>
+            <p class="basis-line"><strong data-text="resBasisLabel">Legal basis</strong>: <span id="outBasis"></span></p>
+            <p id="outNote" class="note-line" hidden></p>
+            <p class="disclaimer-line" data-text="disclaimerShort"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="letterHeading">
+          <div class="card-head-row">
+            <h2 id="letterHeading" class="card-title" data-text="stepLetter">2. Letter Details (DIN 5008 Form B)</h2>
+            <div class="mini-actions">
+              <button id="sampleBtn" type="button" class="ghost-btn" data-text="loadSample">Load sample</button>
+              <button id="resetBtn" type="button" class="ghost-btn danger-ghost" data-text="resetForm">Reset</button>
+            </div>
+          </div>
+
+          <fieldset class="field-group">
+            <legend data-text="senderLegend">Sender (Absender)</legend>
+            <div class="input-grid">
+              <label class="field">
+                <span data-text="fieldName">Full name</span>
+                <input id="senderName" type="text" autocomplete="name" placeholder="Max Mustermann">
+              </label>
+              <label class="field">
+                <span data-text="fieldStreet">Street &amp; house number</span>
+                <input id="senderStreet" type="text" autocomplete="street-address" placeholder="Musterstraße 12">
+              </label>
+              <label class="field">
+                <span data-text="fieldCity">Postal code &amp; city</span>
+                <input id="senderCity" type="text" autocomplete="postal-code" placeholder="10115 Berlin">
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend data-text="recipientLegend">Recipient (Empfänger)</legend>
+            <div class="input-grid">
+              <label class="field">
+                <span data-text="fieldRecName">Company / Landlord</span>
+                <input id="recipientName" type="text" placeholder="Hausverwaltung Beispiel GmbH">
+              </label>
+              <label class="field">
+                <span data-text="fieldStreet">Street &amp; house number</span>
+                <input id="recipientStreet" type="text" placeholder="Beispielallee 45">
+              </label>
+              <label class="field">
+                <span data-text="fieldCity">Postal code &amp; city</span>
+                <input id="recipientCity" type="text" placeholder="10117 Berlin">
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="input-grid two-col">
+            <label class="field">
+              <span data-text="fieldContractId">Contract / Customer No. (optional)</span>
+              <input id="contractId" type="text" placeholder="KD-12345678">
+            </label>
+            <label class="field">
+              <span data-text="fieldLetterCity">City in date line</span>
+              <input id="letterCity" type="text" placeholder="Berlin">
+            </label>
+            <label class="field">
+              <span data-text="fieldLetterDate">Letter date</span>
+              <input id="letterDate" type="date">
+            </label>
+          </div>
+
+          <div class="check-list">
+            <label class="check-item"><input id="optConfirm" type="checkbox" checked> <span data-text="optConfirm">Request written confirmation</span></label>
+            <label class="check-item"><input id="optSepa" type="checkbox" checked> <span data-text="optSepa">Revoke SEPA direct debit</span></label>
+            <label class="check-item"><input id="optRegistered" type="checkbox"> <span data-text="optRegistered">Add “Einschreiben Einwurf” mark</span></label>
+          </div>
+        </section>
+      </div>
+
+      <section class="preview-pane" aria-labelledby="previewHeading">
+        <div class="preview-toolbar no-print">
+          <h2 id="previewHeading" class="card-title" data-text="stepPreview">DIN 5008 Preview (A4 · Window Envelope)</h2>
+          <label class="check-item compact-check">
+            <input id="optWindowGuide" type="checkbox" checked>
+            <span data-text="optWindowGuide">Envelope window guide</span>
+          </label>
+        </div>
+
+        <div class="action-bar no-print">
+          <button id="printBtn" type="button" class="primary-btn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+            <span data-text="printBtn">Print / Save PDF</span>
+          </button>
+          <button id="copyBtn" type="button" class="secondary-btn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copyBtn">Copy letter text</span>
+          </button>
+        </div>
+
+        <div id="sheetStage" class="sheet-stage">
+          <article id="dinSheet" class="din-sheet show-guide" lang="de" dir="ltr" aria-label="DIN 5008 Form B Brief">
+            <span class="fold-mark fold-1" aria-hidden="true"></span>
+            <span class="fold-mark punch-mark" aria-hidden="true"></span>
+            <span class="fold-mark fold-2" aria-hidden="true"></span>
+
+            <div class="din-sender-head">
+              <div id="sheetSenderHead" class="din-sender-name"></div>
+              <div id="sheetSenderSub" class="din-sender-sub"></div>
+            </div>
+
+            <div class="din-window-box">
+              <div id="sheetReturnLine" class="din-return-line"></div>
+              <div id="sheetDispatchNote" class="din-dispatch-note"></div>
+              <div id="sheetRecipient" class="din-recipient"></div>
+            </div>
+
+            <div class="din-info-block">
+              <div id="sheetInfoRefRow" class="din-info-row" hidden>
+                <span class="din-info-label">Vertrags-/Kunden-Nr.</span>
+                <span id="sheetRef" class="din-info-val"></span>
+              </div>
+              <div class="din-info-row">
+                <span class="din-info-label">Datum</span>
+                <span id="sheetDate" class="din-info-val"></span>
+              </div>
+              <div class="din-info-row">
+                <span class="din-info-label">Kündigung zum</span>
+                <span id="sheetTermDate" class="din-info-val"></span>
+              </div>
+            </div>
+
+            <div class="din-body">
+              <h3 id="sheetSubject" class="din-subject"></h3>
+              <p class="din-salutation">Sehr geehrte Damen und Herren,</p>
+              <div id="sheetParagraphs" class="din-paragraphs"></div>
+              <p class="din-closing">Mit freundlichen Grüßen</p>
+              <div class="din-signature-space"></div>
+              <p id="sheetSignatureName" class="din-signature-name"></p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div id="helpSections" class="help-sections">
+      <p data-md="helpIntro"></p>
+      <p data-md="helpDeadline"></p>
+      <p data-md="helpPrint"></p>
+      <p data-md="helpPrivacy"></p>
+      <h3 data-text="helpLegalTitle">Legal Basis &amp; Disclaimer</h3>
+      <p data-md="helpLegalBody"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=de-kuendigung&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// Region-locked (DE) app: UI supports German (de) and English (en), falling back to en.
+const messages = {
+  de: {
+    name: 'Deutsch',
+    appName: 'DIN 5008 Kündigung',
+    regionTag: 'DE',
+    regionLabel: 'Deutschland (DE)',
+    language: 'Sprache',
+    auto: 'Automatisch',
+    help: 'Hilfe',
+    close: 'Schließen',
+    stepCalc: '1. Kündigungsfrist berechnen',
+    catLease: 'Wohnung',
+    catGym: 'Fitness / Abo',
+    catTelecom: 'Telekom / Internet',
+    catInsurance: 'Versicherung',
+    receiptLabel: 'Geplanter Zugang beim Empfänger',
+    chipToday: 'Heute',
+    chipPost: 'Post (+3 Tage)',
+    noticeLabel: 'Vertragliche Frist',
+    notice1: '1 Monat',
+    notice3: '3 Monate',
+    notice1Kfz: '1 Monat (z. B. Kfz)',
+    notice3Std: '3 Monate (Standard)',
+    contractEndLabel: 'Laufzeitende (optional)',
+    contractEndInsLabel: 'Versicherungsablauf (leer = 31.12.)',
+    resTermLabel: 'Kündigungstermin',
+    resDeadlineLabel: 'Spätester Zugang',
+    resBasisLabel: 'Grundlage',
+    shareBtn: 'Frist teilen',
+    ruleLease: '3. Werktag eines Monats → Ablauf des übernächsten Monats',
+    ruleGym1: '1 Monat Frist nach Erstlaufzeit bzw. zum Laufzeitende',
+    ruleGym3: '3 Monate Frist (Altvertrag vor 03/2022)',
+    ruleTelecom: '1 Monat Frist zum Laufzeitende, danach monatlich kündbar',
+    ruleInsurance3: '3 Monate vor Ablauf des Versicherungsjahres',
+    ruleInsurance1: '1 Monat vor Ablauf (z. B. Kfz-Versicherung bis 30.11.)',
+    statusOnTime: 'Fristgerecht für diesen Zyklus',
+    statusNextMonth: '3. Werktag überschritten → nächster Monat',
+    statusMissedTerm: 'Frist vor Laufzeitende verpasst → danach monatlich',
+    statusRolling: 'Monatlich ab Zugang kündbar',
+    statusNextYear: 'Frist für aktuelles Jahr verpasst → nächstes Jahr',
+    wetSignatureNote: 'Hinweis: Wohnungskündigung erfordert Schriftform mit Original-Unterschrift (§ 568 BGB).',
+    saturdayNote: 'Achtung: Der 3. Werktag fällt auf einen Samstag — Samstag zählt als Werktag (BGH).',
+    disclaimerShort: 'Nur zur lokalen Berechnung — keine Rechtsberatung. Bundesfeiertage berücksichtigt; Landesfeiertage und Vertragsklauseln bitte prüfen.',
+    stepLetter: '2. Briefdaten (DIN 5008 Form B)',
+    loadSample: 'Beispiel laden',
+    resetForm: 'Zurücksetzen',
+    senderLegend: 'Absender',
+    recipientLegend: 'Empfänger',
+    fieldName: 'Vor- und Nachname',
+    fieldStreet: 'Straße und Hausnummer',
+    fieldCity: 'PLZ und Ort',
+    fieldRecName: 'Firma / Vermieter',
+    fieldContractId: 'Vertrags- / Kundennummer (optional)',
+    fieldLetterCity: 'Ort im Briefdatum',
+    fieldLetterDate: 'Briefdatum',
+    optConfirm: 'Schriftliche Bestätigung anfordern',
+    optSepa: 'SEPA-Lastschriftmandat widerrufen',
+    optRegistered: 'Vermerk „Einschreiben Einwurf“',
+    optWindowGuide: 'Fensterrahmen (Vorschau)',
+    stepPreview: 'DIN 5008 Vorschau (A4 · Fensterbriefumschlag)',
+    printBtn: 'Drucken / PDF speichern',
+    copyBtn: 'Brieftext kopieren',
+    copiedToast: 'Brieftext kopiert',
+    sharedToast: 'Frist-Zusammenfassung kopiert',
+    sampleToast: 'Berliner Beispieldaten geladen',
+    resetToast: 'Formular geleert',
+    undoBtn: 'Rückgängig',
+    restoredToast: 'Eingaben wiederhergestellt',
+    errorFallback: 'Ein unerwarteter Fehler ist aufgetreten. Einstellungen können sicher zurückgesetzt werden.',
+    errorResetBtn: 'Zurücksetzen & neu laden',
+    helpIntro: 'Mit diesem Werkzeug berechnest du gesetzliche Kündigungsfristen in Deutschland und erstellst einen druckfertigen Brief nach **DIN 5008 Form B** für **Fensterbriefumschläge (DIN Lang / C6/5)**.',
+    helpDeadline: 'Wähle die Vertragsart und prüfe das **Zugangsdatum**. Entscheidend ist immer der Eingang beim Empfänger, nicht das Absendedatum. Bei Wohnungen gilt der **3. Werktag** (inklusive Samstag, ohne Sonn- und bundeseinheitliche Feiertage).',
+    helpPrint: 'Nutze **Drucken / PDF speichern**, stelle im Druckdialog **A4** und **Ränder: Keine** (bzw. Standard 100 % Skalierung) ein. Falzmarken bei **105 mm** und **210 mm** helfen beim exakten Falten für das Briefkuvert.',
+    helpPrivacy: 'Alle Eingaben bleiben **100 % lokal** in deinem Browser. Nichts wird an einen Server gesendet. Beim Teilen werden ausschließlich Vertragsart und berechnetes Datum übermittelt — niemals Namen, Adressen oder Vertragsnummern.',
+    helpLegalTitle: 'Gesetzliche Grundlagen & Haftungsausschluss',
+    helpLegalBody: 'Nur zur lokalen Berechnung — **keine Rechtsberatung**. Grundlagen: § 573c Abs. 1 & § 568 BGB (Wohnung), § 309 Nr. 9 BGB (Verbraucherverträge/Fitness), § 56 Abs. 3 TKG (Telekommunikation), § 11 VVG (Versicherung). Berücksichtigt bundeseinheitliche Feiertage; regionale Feiertage und abweichende Vertragsklauseln bitte eigenständig prüfen.',
+    pastTitle: 'Versionsverlauf',
+    pastCurrent: 'Aktuelle Version',
+    pastHint: 'Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.',
+    openPast: 'Öffnen',
+    savePast: 'Herunterladen',
+    pastAll: 'Alle Versionen anzeigen',
+    pastLoading: 'Wird geladen…',
+    pastEmpty: 'Keine älteren Versionen verfügbar.',
+    pastUnavailable: 'Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.',
+    installApple: 'In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.',
+    installAndroid: 'Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.',
+    download: 'HTML für die Offline-Nutzung laden',
+    browserUpdates: 'Der Browser sucht bei jedem Öffnen nach Updates.',
+    updates: 'Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.',
+    downloadHelp: 'Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.',
+    fixedVersion: 'Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.',
+    author: 'TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.',
+    feedback: 'Problem melden / Vorschlag / Wunsch',
+    clear: 'Zurücksetzen',
+    checkUpdate: 'Updates suchen und installieren',
+    checking: 'Suche läuft…',
+    latest: 'Die Version ist aktuell.',
+    updated: 'Das Update wird beim nächsten Öffnen wirksam.',
+    updateFailed: 'Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.'
+  },
+  en: {
+    name: 'English',
+    appName: 'DIN 5008 Cancellation',
+    regionTag: 'DE',
+    regionLabel: 'Germany (DE)',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help',
+    close: 'Close',
+    stepCalc: '1. Calculate Statutory Deadline',
+    catLease: 'Apartment (BGB)',
+    catGym: 'Gym / Subscription',
+    catTelecom: 'Telecom / Internet',
+    catInsurance: 'Insurance',
+    receiptLabel: 'Planned receipt date (Zugang)',
+    chipToday: 'Today',
+    chipPost: 'Post (+3 days)',
+    noticeLabel: 'Notice period',
+    notice1: '1 month',
+    notice3: '3 months',
+    notice1Kfz: '1 month (e.g. Car)',
+    notice3Std: '3 months (Standard)',
+    contractEndLabel: 'Minimum term end (optional)',
+    contractEndInsLabel: 'Policy expiry (blank = Dec 31)',
+    resTermLabel: 'Effective end date',
+    resDeadlineLabel: 'Latest receipt by',
+    resBasisLabel: 'Legal basis',
+    shareBtn: 'Share deadline',
+    ruleLease: '3rd working day of month → ends at end of overnext month',
+    ruleGym1: '1 month notice after initial term or to term end',
+    ruleGym3: '3 months notice (legacy contract before 03/2022)',
+    ruleTelecom: '1 month notice to minimum term end, then anytime with 1 month',
+    ruleInsurance3: '3 months before end of insurance year',
+    ruleInsurance1: '1 month before expiry (e.g. German car insurance Nov 30)',
+    statusOnTime: 'On time for this cycle',
+    statusNextMonth: 'Past 3rd working day → shifts to next month',
+    statusMissedTerm: 'Missed term-end cutoff → rolls to monthly',
+    statusRolling: 'Monthly notice from receipt date',
+    statusNextYear: 'Missed this year’s cutoff → shifts to next year',
+    wetSignatureNote: 'Note: German apartment leases require paper + handwritten signature (§ 568 BGB).',
+    saturdayNote: 'Watch out: The 3rd working day falls on a Saturday — Saturday counts as a Werktag (BGH).',
+    disclaimerShort: 'Local calculation only — not legal advice. Covers German federal holidays; check state holidays and your contract terms.',
+    stepLetter: '2. Letter Details (DIN 5008 Form B)',
+    loadSample: 'Load sample',
+    resetForm: 'Reset',
+    senderLegend: 'Sender (Absender)',
+    recipientLegend: 'Recipient (Empfänger)',
+    fieldName: 'Full name',
+    fieldStreet: 'Street & house number',
+    fieldCity: 'Postal code & city',
+    fieldRecName: 'Company / Landlord',
+    fieldContractId: 'Contract / Customer No. (optional)',
+    fieldLetterCity: 'City in date line',
+    fieldLetterDate: 'Letter date',
+    optConfirm: 'Request written confirmation',
+    optSepa: 'Revoke SEPA direct debit',
+    optRegistered: 'Add “Einschreiben Einwurf” mark',
+    optWindowGuide: 'Envelope window guide',
+    stepPreview: 'DIN 5008 Preview (A4 · Window Envelope)',
+    printBtn: 'Print / Save PDF',
+    copyBtn: 'Copy letter text',
+    copiedToast: 'Letter text copied',
+    sharedToast: 'Deadline summary copied',
+    sampleToast: 'Berlin sample loaded',
+    resetToast: 'Form cleared',
+    undoBtn: 'Undo',
+    restoredToast: 'Entries restored',
+    errorFallback: 'An unexpected error occurred. You can safely reset settings and reload.',
+    errorResetBtn: 'Reset & reload',
+    helpIntro: 'Calculate German statutory notice deadlines and generate a print-ready formal German cancellation letter aligned to **DIN 5008 Form B** for **German window envelopes (Fensterbriefumschlag)**.',
+    helpDeadline: 'Select a contract type and check the **receipt date (Zugangsdatum)**. Under German law, delivery to the recipient determines the deadline, not the postmark. Residential leases require receipt by the **3rd working day** (Mon–Sat, excluding federal holidays).',
+    helpPrint: 'Click **Print / Save PDF**, choose **A4** paper size and **Margins: None** (100% scale). Fold marks at **105 mm** and **210 mm** align the address cleanly inside a DIN Lang / C6/5 window envelope.',
+    helpPrivacy: 'All calculations and letter drafts stay **100% local** in your browser. Nothing is uploaded. Sharing sends only the contract category and deadline summary — never names, addresses, or contract numbers.',
+    helpLegalTitle: 'Legal Basis & Disclaimer',
+    helpLegalBody: 'Local calculation only — **not legal advice**. References: § 573c(1) & § 568 BGB (leases), § 309 No. 9 BGB (consumer subscriptions), § 56(3) TKG (telecom), § 11 VVG (insurance). Uses German federal holidays; verify state holidays and individual contract terms.',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    clear: 'Reset',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.'
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure calendar-date and German statutory notice-period engine (UTC-only YYYY-MM-DD math).
+const DinCalc = (() => {
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function parseIso(iso) {
+    if (typeof iso !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    if (y < 1970 || y > 2199 || mo < 1 || mo > 12) return null;
+    const maxDay = daysInMonth(y, mo);
+    if (d < 1 || d > maxDay) return null;
+    return { y, m: mo, d };
+  }
+
+  function toIso(y, m, d) {
+    return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
+  }
+
+  function formatDe(iso) {
+    const p = parseIso(iso);
+    return p ? `${pad2(p.d)}.${pad2(p.m)}.${p.y}` : '';
+  }
+
+  function daysInMonth(y, m) {
+    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+  }
+
+  function dayOfWeek(iso) {
+    const p = parseIso(iso);
+    if (!p) return -1;
+    return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay(); // 0=Sun .. 6=Sat
+  }
+
+  function addDays(iso, days) {
+    const p = parseIso(iso);
+    if (!p) return '';
+    const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + days));
+    return toIso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+
+  function diffDays(fromIso, toIsoStr) {
+    const a = parseIso(fromIso);
+    const b = parseIso(toIsoStr);
+    if (!a || !b) return 0;
+    const msA = Date.UTC(a.y, a.m - 1, a.d);
+    const msB = Date.UTC(b.y, b.m - 1, b.d);
+    return Math.round((msB - msA) / 86400000);
+  }
+
+  function addMonthsClamped(iso, months) {
+    const p = parseIso(iso);
+    if (!p) return '';
+    const zeroMonth = p.y * 12 + (p.m - 1) + months;
+    const ty = Math.floor(zeroMonth / 12);
+    const tm = ((zeroMonth % 12) + 12) % 12 + 1;
+    const td = Math.min(p.d, daysInMonth(ty, tm));
+    return toIso(ty, tm, td);
+  }
+
+  function endOfMonthAfter(y, m, addM) {
+    const zeroMonth = y * 12 + (m - 1) + addM;
+    const ty = Math.floor(zeroMonth / 12);
+    const tm = ((zeroMonth % 12) + 12) % 12 + 1;
+    return toIso(ty, tm, daysInMonth(ty, tm));
+  }
+
+  // Anonymous Gregorian Easter Sunday algorithm (valid for 1900..2199).
+  function easterSunday(year) {
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    return toIso(year, month, day);
+  }
+
+  function getGermanNationalHolidays(year) {
+    const easter = easterSunday(year);
+    return new Set([
+      `${year}-01-01`, // Neujahr
+      addDays(easter, -2), // Karfreitag
+      addDays(easter, 1), // Ostermontag
+      `${year}-05-01`, // Tag der Arbeit
+      addDays(easter, 39), // Christi Himmelfahrt
+      addDays(easter, 50), // Pfingstmontag
+      `${year}-10-03`, // Tag der Deutschen Einheit
+      `${year}-12-25`, // 1. Weihnachtstag
+      `${year}-12-26` // 2. Weihnachtstag
+    ]);
+  }
+
+  // Per BGH VIII ZR 206/04, Saturdays count as Werktage; Sundays and public holidays do not.
+  function isWerktag(iso, holidaySet) {
+    const p = parseIso(iso);
+    if (!p) return false;
+    const dow = dayOfWeek(iso);
+    if (dow === 0) return false;
+    const holidays = holidaySet || getGermanNationalHolidays(p.y);
+    return !holidays.has(iso);
+  }
+
+  function nthWerktagOfMonth(year, month, n) {
+    const holidays = getGermanNationalHolidays(year);
+    const max = daysInMonth(year, month);
+    let count = 0;
+    for (let day = 1; day <= max; day++) {
+      const iso = toIso(year, month, day);
+      if (isWerktag(iso, holidays)) {
+        count++;
+        if (count === n) return iso;
+      }
+    }
+    return toIso(year, month, max);
+  }
+
+  function nextMonth(y, m) {
+    return m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 };
+  }
+
+  function prevMonth(y, m) {
+    return m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 };
+  }
+
+  function calculateDeadline(input) {
+    const category = ['lease', 'gym', 'telecom', 'insurance'].includes(input?.category)
+      ? input.category
+      : 'lease';
+    const receiptIso = parseIso(input?.receiptDate) ? input.receiptDate : toIso(2026, 12, 26);
+    const rp = parseIso(receiptIso);
+    const contractEndIso = parseIso(input?.contractEnd) ? input.contractEnd : '';
+    const noticeMonths = input?.noticeMonths === 3 ? 3 : 1;
+
+    if (category === 'lease') {
+      const w3Current = nthWerktagOfMonth(rp.y, rp.m, 3);
+      const onTimeThisMonth = receiptIso <= w3Current;
+      const targetCycle = onTimeThisMonth ? { y: rp.y, m: rp.m } : nextMonth(rp.y, rp.m);
+      const latestReceipt = nthWerktagOfMonth(targetCycle.y, targetCycle.m, 3);
+      const terminationDate = endOfMonthAfter(targetCycle.y, targetCycle.m, 2);
+      const saturdayDeadline = dayOfWeek(latestReceipt) === 6;
+      const missedCurrent = !onTimeThisMonth;
+      return {
+        category,
+        terminationDate,
+        latestReceipt,
+        receiptDate: receiptIso,
+        daysUntilDeadline: diffDays(receiptIso, latestReceipt),
+        statutoryRef: '§ 573c Abs. 1 BGB',
+        ruleKey: 'ruleLease',
+        statusKey: missedCurrent ? 'statusNextMonth' : 'statusOnTime',
+        requiresWetSignature: true,
+        saturdayDeadline,
+        missedTarget: missedCurrent
+      };
+    }
+
+    if (category === 'gym') {
+      const months = noticeMonths;
+      if (contractEndIso) {
+        const deadline = addMonthsClamped(contractEndIso, -months);
+        const onTime = receiptIso <= deadline;
+        if (onTime) {
+          return {
+            category,
+            terminationDate: contractEndIso,
+            latestReceipt: deadline,
+            receiptDate: receiptIso,
+            daysUntilDeadline: diffDays(receiptIso, deadline),
+            statutoryRef: '§ 309 Nr. 9 BGB',
+            ruleKey: months === 3 ? 'ruleGym3' : 'ruleGym1',
+            statusKey: 'statusOnTime',
+            requiresWetSignature: false,
+            saturdayDeadline: false,
+            missedTarget: false
+          };
+        }
+        // After initial term missed: § 309 Nr. 9 lit. b allows 1-month rolling cancellation
+        const rolling = addMonthsClamped(receiptIso, months);
+        const terminationDate = rolling > contractEndIso ? rolling : contractEndIso;
+        return {
+          category,
+          terminationDate,
+          latestReceipt: receiptIso,
+          receiptDate: receiptIso,
+          daysUntilDeadline: 0,
+          statutoryRef: '§ 309 Nr. 9 BGB',
+          ruleKey: months === 3 ? 'ruleGym3' : 'ruleGym1',
+          statusKey: 'statusMissedTerm',
+          requiresWetSignature: false,
+          saturdayDeadline: false,
+          missedTarget: true
+        };
+      }
+      const terminationDate = addMonthsClamped(receiptIso, months);
+      return {
+        category,
+        terminationDate,
+        latestReceipt: receiptIso,
+        receiptDate: receiptIso,
+        daysUntilDeadline: 0,
+        statutoryRef: '§ 309 Nr. 9 lit. b BGB',
+        ruleKey: months === 3 ? 'ruleGym3' : 'ruleGym1',
+        statusKey: 'statusRolling',
+        requiresWetSignature: false,
+        saturdayDeadline: false,
+        missedTarget: false
+      };
+    }
+
+    if (category === 'telecom') {
+      if (contractEndIso) {
+        const deadline = addMonthsClamped(contractEndIso, -1);
+        if (receiptIso <= deadline) {
+          return {
+            category,
+            terminationDate: contractEndIso,
+            latestReceipt: deadline,
+            receiptDate: receiptIso,
+            daysUntilDeadline: diffDays(receiptIso, deadline),
+            statutoryRef: '§ 56 Abs. 3 TKG',
+            ruleKey: 'ruleTelecom',
+            statusKey: 'statusOnTime',
+            requiresWetSignature: false,
+            saturdayDeadline: false,
+            missedTarget: false
+          };
+        }
+        const rolling = addMonthsClamped(receiptIso, 1);
+        const terminationDate = rolling > contractEndIso ? rolling : contractEndIso;
+        return {
+          category,
+          terminationDate,
+          latestReceipt: receiptIso,
+          receiptDate: receiptIso,
+          daysUntilDeadline: 0,
+          statutoryRef: '§ 56 Abs. 3 TKG',
+          ruleKey: 'ruleTelecom',
+          statusKey: 'statusMissedTerm',
+          requiresWetSignature: false,
+          saturdayDeadline: false,
+          missedTarget: true
+        };
+      }
+      return {
+        category,
+        terminationDate: addMonthsClamped(receiptIso, 1),
+        latestReceipt: receiptIso,
+        receiptDate: receiptIso,
+        daysUntilDeadline: 0,
+        statutoryRef: '§ 56 Abs. 3 TKG',
+        ruleKey: 'ruleTelecom',
+        statusKey: 'statusRolling',
+        requiresWetSignature: false,
+        saturdayDeadline: false,
+        missedTarget: false
+      };
+    }
+
+    // Insurance (§ 11 VVG): 3 months (standard) or 1 month (e.g. Kfz 30.11.) before expiry
+    const insMonths = noticeMonths;
+    const baseExpiry = contractEndIso || `${rp.y}-12-31`;
+    let targetExpiry = baseExpiry;
+    let deadline = addMonthsClamped(targetExpiry, -insMonths);
+    let missed = false;
+    if (receiptIso > deadline) {
+      missed = true;
+      const ep = parseIso(baseExpiry);
+      // Advance by 1 insurance year until receipt <= deadline (or 1 year if far past)
+      let y = ep.y;
+      while (receiptIso > deadline && y < ep.y + 10) {
+        y += 1;
+        const maxD = daysInMonth(y, ep.m);
+        targetExpiry = toIso(y, ep.m, Math.min(ep.d, maxD));
+        deadline = addMonthsClamped(targetExpiry, -insMonths);
+      }
+    }
+    return {
+      category,
+      terminationDate: targetExpiry,
+      latestReceipt: deadline,
+      receiptDate: receiptIso,
+      daysUntilDeadline: diffDays(receiptIso, deadline),
+      statutoryRef: '§ 11 VVG',
+      ruleKey: insMonths === 1 ? 'ruleInsurance1' : 'ruleInsurance3',
+      statusKey: missed ? 'statusNextYear' : 'statusOnTime',
+      requiresWetSignature: false,
+      saturdayDeadline: false,
+      missedTarget: missed
+    };
+  }
+
+  return {
+    parseIso,
+    toIso,
+    formatDe,
+    daysInMonth,
+    dayOfWeek,
+    addDays,
+    diffDays,
+    addMonthsClamped,
+    easterSunday,
+    getGermanNationalHolidays,
+    isWerktag,
+    nthWerktagOfMonth,
+    calculateDeadline
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = DinCalc;
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'de-kuendigung.language';
+const stateStorageKey = 'de-kuendigung.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+let toastTimer = 0;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(message, options = {}) {
+  if (!toast) return;
+  const durationMs = options.durationMs ?? (options.undoLabel ? 4500 : 1800);
+  clearTimeout(toastTimer);
+  toast.replaceChildren();
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = String(message ?? '');
+  toast.append(msgSpan);
+  if (options.undoLabel && typeof options.onUndo === 'function') {
+    toast.classList.add('has-action');
+    const undoBtn = document.createElement('button');
+    undoBtn.type = 'button';
+    undoBtn.className = 'toast-undo';
+    undoBtn.textContent = options.undoLabel;
+    undoBtn.onclick = () => {
+      hideToast();
+      options.onUndo();
+    };
+    toast.append(undoBtn);
+  } else {
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+// Global error recovery escape hatch
+function showFatalFallback() {
+  const banner = el('fatalError');
+  const msg = el('fatalMessage');
+  if (!banner || !msg) return;
+  const code = activeLang();
+  msg.textContent = messages[code].errorFallback;
+  banner.hidden = false;
+}
+window.addEventListener('error', showFatalFallback);
+window.addEventListener('unhandledrejection', showFatalFallback);
+el('fatalReset').onclick = () => {
+  try { localStorage.removeItem('archive:de-kuendigung:v002:' + stateStorageKey); } catch {}
+  state = defaultState();
+  el('fatalError').hidden = true;
+  translate();
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:de-kuendigung:v002:' + langStorageKey)); } catch {}
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function activeLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function renderBoldText(target, rawText) {
+  target.replaceChildren();
+  const parts = String(rawText || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      target.append(strong);
+    } else if (part) {
+      target.append(document.createTextNode(part));
+    }
+  }
+}
+
+function todayLocalIso() {
+  const now = new Date();
+  return DinCalc.toIso(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function defaultState() {
+  const today = todayLocalIso();
+  return {
+    schemaVersion: 1,
+    category: 'lease',
+    receiptDate: DinCalc.addDays(today, 3),
+    noticeMonths: 1,
+    contractEnd: '',
+    senderName: '',
+    senderStreet: '',
+    senderCity: '',
+    recipientName: '',
+    recipientStreet: '',
+    recipientCity: '',
+    contractId: '',
+    letterCity: '',
+    letterDate: today,
+    optConfirm: true,
+    optSepa: true,
+    optRegistered: false,
+    optWindowGuide: true
+  };
+}
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem('archive:de-kuendigung:v002:' + stateStorageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (['lease', 'gym', 'telecom', 'insurance'].includes(parsed.category)) base.category = parsed.category;
+        if (DinCalc.parseIso(parsed.receiptDate)) base.receiptDate = parsed.receiptDate;
+        if (parsed.noticeMonths === 1 || parsed.noticeMonths === 3) base.noticeMonths = parsed.noticeMonths;
+        if (parsed.contractEnd === '' || DinCalc.parseIso(parsed.contractEnd)) base.contractEnd = parsed.contractEnd;
+        for (const k of ['senderName', 'senderStreet', 'senderCity', 'recipientName', 'recipientStreet', 'recipientCity', 'contractId', 'letterCity']) {
+          if (typeof parsed[k] === 'string') base[k] = parsed[k].slice(0, 140);
+        }
+        if (DinCalc.parseIso(parsed.letterDate)) base.letterDate = parsed.letterDate;
+        for (const b of ['optConfirm', 'optSepa', 'optRegistered', 'optWindowGuide']) {
+          if (typeof parsed[b] === 'boolean') base[b] = parsed[b];
+        }
+      }
+    }
+  } catch {}
+  // Hash deep-link params (non-personal deadline parameters only)
+  if (location.hash && location.hash.length > 1) {
+    const hp = new URLSearchParams(location.hash.slice(1));
+    const cat = hp.get('type');
+    if (['lease', 'gym', 'telecom', 'insurance'].includes(cat)) base.category = cat;
+    const d = hp.get('date');
+    if (DinCalc.parseIso(d)) base.receiptDate = d;
+    const n = Number(hp.get('notice'));
+    if (n === 1 || n === 3) base.noticeMonths = n;
+    const end = hp.get('end');
+    if (DinCalc.parseIso(end)) base.contractEnd = end;
+  }
+  return base;
+}
+
+let state = loadState();
+let undoSnapshot = null;
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:de-kuendigung:v002:' + stateStorageKey, JSON.stringify(state));
+  } catch {}
+}
+
+// Used by site.js update guard so unsaved letter input is never disrupted by reload.
+function hasDraftWork() {
+  return Boolean(
+    state.senderName.trim() || state.senderStreet.trim() || state.senderCity.trim() ||
+    state.recipientName.trim() || state.recipientStreet.trim() || state.recipientCity.trim() ||
+    state.contractId.trim()
+  );
+}
+
+function populateNoticeOptions() {
+  const t = messages[activeLang()];
+  const sel = el('noticePeriod');
+  sel.replaceChildren();
+  if (state.category === 'gym') {
+    sel.add(new Option(t.notice1, '1'));
+    sel.add(new Option(t.notice3, '3'));
+  } else if (state.category === 'insurance') {
+    sel.add(new Option(t.notice3Std, '3'));
+    sel.add(new Option(t.notice1Kfz, '1'));
+  }
+  sel.value = String(state.noticeMonths);
+}
+
+function buildLetterText(calc) {
+  const termFormatted = DinCalc.formatDe(calc.terminationDate);
+  const sName = state.senderName.trim() || '[Vor- und Nachname]';
+  const sStreet = state.senderStreet.trim() || '[Straße und Hausnummer]';
+  const sCity = state.senderCity.trim() || '[PLZ und Ort]';
+  const rName = state.recipientName.trim() || '[Empfänger / Unternehmen / Vermieter]';
+  const rStreet = state.recipientStreet.trim() || '[Straße und Hausnummer]';
+  const rCity = state.recipientCity.trim() || '[PLZ und Ort]';
+  const ref = state.contractId.trim();
+  const cityPrefix = state.letterCity.trim() ? `${state.letterCity.trim()}, ` : '';
+  const letterDateDe = DinCalc.formatDe(state.letterDate || todayLocalIso());
+
+  const subjectMap = {
+    lease: 'Ordentliche Kündigung meines Mietvertrags',
+    gym: 'Ordentliche Kündigung meiner Mitgliedschaft / meines Vertrags',
+    telecom: 'Ordentliche Kündigung meines Telekommunikationsvertrags',
+    insurance: 'Ordentliche Kündigung meines Versicherungsvertrags'
+  };
+  const contractPhraseMap = {
+    lease: 'das bestehende Mietverhältnis über die oben genannte Wohnung',
+    gym: 'meine oben genannte Mitgliedschaft bzw. den bestehenden Vertrag',
+    telecom: 'den oben genannten Mobilfunk- bzw. Internetvertrag',
+    insurance: 'den oben genannten Versicherungsvertrag'
+  };
+
+  const subject = subjectMap[state.category] + (ref ? ` (${ref})` : '');
+  const paragraphs = [
+    `hiermit kündige ich ${contractPhraseMap[state.category]} ordentlich und fristgerecht zum ${termFormatted}, hilfsweise zum nächstmöglichen Zeitpunkt.`
+  ];
+  if (state.category === 'lease') {
+    paragraphs.push('Bitte teilen Sie mir einen Termin zur Wohnungsübergabe sowie die Abrechnung der hinterlegten Mietkaution rechtzeitig mit.');
+  }
+  if (state.optSepa) {
+    paragraphs.push('Gleichzeitig widerrufe ich das erteilte SEPA-Lastschriftmandat mit Wirkung zum Beendigungszeitpunkt des Vertrags.');
+  }
+  if (state.optConfirm) {
+    paragraphs.push('Bitte senden Sie mir zeitnah eine schriftliche Kündigungsbestätigung unter Angabe des konkreten Beendigungsdatums zu.');
+  }
+
+  return {
+    sName,
+    sStreet,
+    sCity,
+    rName,
+    rStreet,
+    rCity,
+    ref,
+    dateLine: `${cityPrefix}${letterDateDe}`,
+    termFormatted,
+    subject,
+    paragraphs
+  };
+}
+
+function renderSheet(calc) {
+  const doc = buildLetterText(calc);
+  const sheet = el('dinSheet');
+  sheet.classList.toggle('show-guide', state.optWindowGuide);
+
+  el('sheetSenderHead').textContent = state.senderName.trim() || 'Max Mustermann';
+  const subParts = [state.senderStreet.trim(), state.senderCity.trim()].filter(Boolean);
+  el('sheetSenderSub').textContent = subParts.join(' · ');
+
+  const returnParts = [
+    state.senderName.trim() || 'Absender',
+    state.senderStreet.trim() || 'Straße',
+    state.senderCity.trim() || 'PLZ Ort'
+  ];
+  el('sheetReturnLine').textContent = returnParts.join(' · ');
+  el('sheetDispatchNote').textContent = state.optRegistered ? 'Einschreiben Einwurf' : '';
+  el('sheetRecipient').textContent = `${doc.rName}\n${doc.rStreet}\n${doc.rCity}`;
+
+  el('sheetInfoRefRow').hidden = !doc.ref;
+  el('sheetRef').textContent = doc.ref;
+  el('sheetDate').textContent = doc.dateLine;
+  el('sheetTermDate').textContent = doc.termFormatted;
+
+  el('sheetSubject').textContent = doc.subject;
+  const pContainer = el('sheetParagraphs');
+  pContainer.replaceChildren();
+  for (const text of doc.paragraphs) {
+    const p = document.createElement('p');
+    p.textContent = text;
+    pContainer.append(p);
+  }
+  el('sheetSignatureName').textContent = doc.sName;
+}
+
+function scaleSheet() {
+  const stage = el('sheetStage');
+  const sheet = el('dinSheet');
+  if (!stage || !sheet) return;
+  const naturalW = sheet.offsetWidth;
+  const naturalH = sheet.offsetHeight;
+  if (!naturalW || !naturalH) return;
+  const availW = stage.clientWidth;
+  const scale = Math.min(1, availW / naturalW);
+  sheet.style.transform = `scale(${scale})`;
+  stage.style.height = `${Math.ceil(naturalH * scale)}px`;
+}
+
+function renderAll() {
+  const t = messages[activeLang()];
+  for (const btn of document.querySelectorAll('.cat-btn')) {
+    btn.setAttribute('aria-pressed', btn.dataset.cat === state.category ? 'true' : 'false');
+  }
+  const showNotice = state.category === 'gym' || state.category === 'insurance';
+  const showEnd = state.category !== 'lease';
+  el('noticeRow').hidden = !showNotice;
+  el('contractEndRow').hidden = !showEnd;
+  if (showNotice) populateNoticeOptions();
+  el('contractEndLabel').textContent = state.category === 'insurance' ? t.contractEndInsLabel : t.contractEndLabel;
+
+  el('receiptDate').value = state.receiptDate;
+  el('contractEnd').value = state.contractEnd;
+  el('senderName').value = state.senderName;
+  el('senderStreet').value = state.senderStreet;
+  el('senderCity').value = state.senderCity;
+  el('recipientName').value = state.recipientName;
+  el('recipientStreet').value = state.recipientStreet;
+  el('recipientCity').value = state.recipientCity;
+  el('contractId').value = state.contractId;
+  el('letterCity').value = state.letterCity;
+  el('letterDate').value = state.letterDate;
+  el('optConfirm').checked = state.optConfirm;
+  el('optSepa').checked = state.optSepa;
+  el('optRegistered').checked = state.optRegistered;
+  el('optWindowGuide').checked = state.optWindowGuide;
+
+  const calc = DinCalc.calculateDeadline({
+    category: state.category,
+    receiptDate: state.receiptDate,
+    noticeMonths: state.noticeMonths,
+    contractEnd: state.contractEnd
+  });
+
+  el('outTermination').textContent = DinCalc.formatDe(calc.terminationDate);
+  el('outDeadline').textContent = DinCalc.formatDe(calc.latestReceipt);
+  el('outBasis').textContent = `${calc.statutoryRef} · ${t[calc.ruleKey]}`;
+
+  const pill = el('statusBadge');
+  pill.textContent = t[calc.statusKey];
+  pill.classList.toggle('is-warning', Boolean(calc.missedTarget));
+
+  const notes = [];
+  if (calc.requiresWetSignature) notes.push(t.wetSignatureNote);
+  if (calc.saturdayDeadline) notes.push(t.saturdayNote);
+  const noteEl = el('outNote');
+  if (notes.length) {
+    noteEl.textContent = notes.join(' ');
+    noteEl.hidden = false;
+  } else {
+    noteEl.textContent = '';
+    noteEl.hidden = true;
+  }
+
+  renderSheet(calc);
+  scaleSheet();
+}
+
+function translate() {
+  const code = activeLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appName;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const node of document.querySelectorAll('[data-md]')) renderBoldText(node, t[node.dataset.md]);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'de-kuendigung', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderAll();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:de-kuendigung:v002:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:de-kuendigung:v002:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !dialog.open && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    event.preventDefault();
+    dialog.showModal();
+  }
+});
+
+// Category buttons
+for (const btn of document.querySelectorAll('.cat-btn')) {
+  btn.onclick = () => {
+    const cat = btn.dataset.cat;
+    if (!cat || cat === state.category) return;
+    state.category = cat;
+    state.noticeMonths = cat === 'insurance' ? 3 : 1;
+    saveState();
+    renderAll();
+  };
+}
+
+el('receiptDate').onchange = e => {
+  if (DinCalc.parseIso(e.target.value)) {
+    state.receiptDate = e.target.value;
+    saveState();
+    renderAll();
+  }
+};
+el('chipToday').onclick = () => {
+  state.receiptDate = todayLocalIso();
+  saveState();
+  renderAll();
+};
+el('chipPost').onclick = () => {
+  state.receiptDate = DinCalc.addDays(todayLocalIso(), 3);
+  saveState();
+  renderAll();
+};
+el('noticePeriod').onchange = e => {
+  state.noticeMonths = Number(e.target.value) === 3 ? 3 : 1;
+  saveState();
+  renderAll();
+};
+el('contractEnd').onchange = e => {
+  state.contractEnd = DinCalc.parseIso(e.target.value) ? e.target.value : '';
+  saveState();
+  renderAll();
+};
+
+const textFieldIds = [
+  'senderName', 'senderStreet', 'senderCity',
+  'recipientName', 'recipientStreet', 'recipientCity',
+  'contractId', 'letterCity'
+];
+for (const id of textFieldIds) {
+  el(id).oninput = e => {
+    state[id] = e.target.value.slice(0, 140);
+    saveState();
+    renderSheet(DinCalc.calculateDeadline({
+      category: state.category,
+      receiptDate: state.receiptDate,
+      noticeMonths: state.noticeMonths,
+      contractEnd: state.contractEnd
+    }));
+  };
+}
+el('letterDate').onchange = e => {
+  if (DinCalc.parseIso(e.target.value)) {
+    state.letterDate = e.target.value;
+    saveState();
+    renderAll();
+  }
+};
+for (const id of ['optConfirm', 'optSepa', 'optRegistered', 'optWindowGuide']) {
+  el(id).onchange = e => {
+    state[id] = Boolean(e.target.checked);
+    saveState();
+    renderAll();
+  };
+}
+
+el('sampleBtn').onclick = () => {
+  state.senderName = 'Max Mustermann';
+  state.senderStreet = 'Musterstraße 12';
+  state.senderCity = '10115 Berlin';
+  state.recipientName = state.category === 'lease'
+    ? 'Hausverwaltung Beispiel GmbH'
+    : state.category === 'gym'
+      ? 'Studio Fit Beispiel AG'
+      : state.category === 'telecom'
+        ? 'Beispiel Netz Telekom GmbH'
+        : 'Beispiel Versicherung AG';
+  state.recipientStreet = 'Beispielallee 45';
+  state.recipientCity = '10117 Berlin';
+  state.contractId = 'KD-8492017';
+  state.letterCity = 'Berlin';
+  saveState();
+  renderAll();
+  showToast(messages[activeLang()].sampleToast);
+};
+
+el('resetBtn').onclick = () => {
+  undoSnapshot = { ...state };
+  const keepCat = state.category;
+  state = defaultState();
+  state.category = keepCat;
+  state.noticeMonths = keepCat === 'insurance' ? 3 : 1;
+  saveState();
+  renderAll();
+  const t = messages[activeLang()];
+  showToast(t.resetToast, {
+    undoLabel: t.undoBtn,
+    onUndo: () => {
+      if (!undoSnapshot) return;
+      state = { ...undoSnapshot };
+      undoSnapshot = null;
+      saveState();
+      renderAll();
+      showToast(messages[activeLang()].restoredToast);
+    }
+  });
+};
+
+async function copyTextSafe(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  return ok;
+}
+
+el('copyBtn').onclick = async () => {
+  const calc = DinCalc.calculateDeadline({
+    category: state.category,
+    receiptDate: state.receiptDate,
+    noticeMonths: state.noticeMonths,
+    contractEnd: state.contractEnd
+  });
+  const doc = buildLetterText(calc);
+  const plain = [
+    `${doc.sName}\n${doc.sStreet}\n${doc.sCity}`,
+    state.optRegistered ? 'Einschreiben Einwurf' : '',
+    `${doc.rName}\n${doc.rStreet}\n${doc.rCity}`,
+    doc.ref ? `Vertrags-/Kunden-Nr.: ${doc.ref}` : '',
+    doc.dateLine,
+    doc.subject,
+    'Sehr geehrte Damen und Herren,',
+    ...doc.paragraphs,
+    `Mit freundlichen Grüßen\n\n\n${doc.sName}`
+  ].filter(Boolean).join('\n\n');
+  await copyTextSafe(plain);
+  showToast(messages[activeLang()].copiedToast);
+};
+
+el('shareBtn').onclick = async () => {
+  const t = messages[activeLang()];
+  const calc = DinCalc.calculateDeadline({
+    category: state.category,
+    receiptDate: state.receiptDate,
+    noticeMonths: state.noticeMonths,
+    contractEnd: state.contractEnd
+  });
+  const catLabel = {
+    lease: t.catLease,
+    gym: t.catGym,
+    telecom: t.catTelecom,
+    insurance: t.catInsurance
+  }[calc.category];
+  const hashParams = new URLSearchParams({
+    type: calc.category,
+    date: calc.receiptDate,
+    notice: String(state.noticeMonths)
+  });
+  if (state.contractEnd) hashParams.set('end', state.contractEnd);
+  const baseUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/de-kuendigung/'
+    : `${location.origin}${location.pathname}`;
+  const shareUrl = `${baseUrl}#${hashParams.toString()}`;
+  const summary = `${t.appName} (${catLabel})\n${t.resTermLabel}: ${DinCalc.formatDe(calc.terminationDate)} | ${t.resDeadlineLabel}: ${DinCalc.formatDe(calc.latestReceipt)} (${calc.statutoryRef})\n${shareUrl}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appName, text: summary, url: shareUrl });
+      return;
+    } catch {}
+  }
+  await copyTextSafe(summary);
+  showToast(t.sharedToast);
+};
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => scaleSheet()).observe(el('sheetStage'));
+}
+window.addEventListener('resize', scaleSheet);
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'de-kuendigung-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
